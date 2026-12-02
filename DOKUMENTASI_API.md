@@ -51,6 +51,25 @@ Alamat server lokal:
 - Berhasil: Status 200.
 - Data tidak lengkap: Status 400.
 - Login gagal: Status 401.
+### Login Admin
+- Method: POST
+- URL: `/api/login-admin`
+- Fungsi: Memverifikasi username dan password admin.
+- Body JSON:
+
+```json
+{
+  "username": "admin",
+  "password": "admin123"
+}
+```
+
+- Berhasil: Status 200.
+- Data tidak lengkap: Status 400.
+- Login gagal: Status 401.
+- Jika terjadi kesalahan server: Status 500.
+
+Admin yang berhasil login akan mendapatkan token JWT untuk mengakses fitur khusus admin.
 
 ### D. Menambahkan Mahasiswa
 - Method: POST
