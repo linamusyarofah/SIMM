@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Mahasiswa - SIMM</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #eff6ff;
+        }
+
+        header {
+            background: #1d4ed8;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.06);
+            margin-top: 20px;
+        }
+
+        .data {
+            padding: 15px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        button {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        h2 {
+            color: #1d4ed8;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2 style="color:white;">🎓 SIMM</h2>
+    <button onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+    <h1>Dashboard Mahasiswa</h1>
+    <p>Selamat datang di Sistem Informasi Manajemen Mahasiswa.</p>
+
+<div class="card">
+    <h2>Profil Saya</h2>
+
+    <div class="data">
+        <b>NIM:</b> <span id="nim"></span>
+    </div>
+
+    <div class="data">
+        <b>Nama:</b> <span id="nama"></span>
+    </div>
+
+    <div class="data">
+        <b>Jurusan:</b> <span id="jurusan"></span>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Ganti Password</h2>
+
+    <input type="password" id="passwordLama" placeholder="Password lama">
+
+    <input type="password" id="passwordBaru" placeholder="Password baru">
+
+    <input type="password" id="konfirmasiPassword" placeholder="Ulangi password baru">
+
+    <button onclick="gantiPassword()">Simpan Password</button>
+</div>
+</div>
+
+
+<script>
+    function logout() {
+        localStorage.removeItem("mahasiswaLogin");
+        window.location.href = "login.html";
+    }
+</script>
+
+<script>
+ async function tampilkanProfil() {
+    let data = JSON.parse(localStorage.getItem("mahasiswaLogin"));
+
+    if (!data || !data.id) {
+        alert("Silakan login terlebih dahulu!");
+        window.location.href = "login.html";
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `http://localhost:3000/api/mahasiswa/${data.id}`
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+            alert(hasil.pesan || "Gagal mengambil profil mahasiswa");
+            return;
+        }
+
+        document.getElementById("nim").innerText = hasil.nim;
+        document.getElementById("nama").innerText = hasil.nama;
+        document.getElementById("jurusan").innerText = hasil.jurusan;
+
+    } catch (error) {
+        alert("Tidak dapat terhubung ke server!");
+    }
+}
+
+tampilkanProfil();
+async function gantiPassword() {
+    let passwordLama = document.getElementById("passwordLama").value;
+    let passwordBaru = document.getElementById("passwordBaru").value;
+    let konfirmasi = document.getElementById("konfirmasiPassword").value;
+
+    let dataLogin = JSON.parse(localStorage.getItem("mahasiswaLogin"));
+
+    if (!dataLogin) {
+        alert("Silakan login terlebih dahulu!");
+        window.location.href = "login.html";
+        return;
+    }
+
+    if (!passwordLama || !passwordBaru || !konfirmasi) {
+        alert("Lengkapi semua kolom password!");
+        return;
+    }
+
+    if (passwordBaru.length < 6) {
+        alert("Password baru minimal 6 karakter!");
+        return;
+    }
+
+    if (passwordBaru !== konfirmasi) {
+        alert("Konfirmasi password tidak cocok!");
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `http://localhost:3000/api/mahasiswa/${dataLogin.id}/ganti-password`,
+            {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    passwordLama: passwordLama,
+                    passwordBaru: passwordBaru
+                })
+            }
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+            alert(hasil.pesan || "Gagal mengganti password!");
+            return;
+        }
+
+        alert("Password berhasil diganti!");
+
+        document.getElementById("passwordLama").value = "";
+        document.getElementById("passwordBaru").value = "";
+        document.getElementById("konfirmasiPassword").value = "";
+
+    } catch (error) {
+        alert("Tidak dapat terhubung ke server!");
+    }
+}
+</script>
+
+</body>
+</html>

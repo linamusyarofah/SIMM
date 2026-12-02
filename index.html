@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Manajemen Mahasiswa</title>
+    <style>     
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: rgb(0, 179, 255) !important;
+    margin: 0;
+    padding: 30px;
+    color: #1e293b;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+}
+
+h1 {
+    color: #1e3a8a;
+}
+
+h3 {
+    color: #334155;
+}
+
+input {
+    padding: 11px;
+    margin: 5px 2px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+input:focus {
+    outline: 2px solid #93c5fd;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    padding: 10px 16px;
+    margin: 5px 2px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th, td {
+    padding: 13px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+th {
+    background: #dbeafe;
+    color: #1e3a8a;
+}
+
+tr:hover {
+    background: #f8fafc;
+}
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Dashboard Admin SIMM</h1>
+    <p>Selamat datang, Administrator!</p>
+    <button onclick="logout()">Logout</button>
+    <p>Kelola data mahasiswa dengan mudah.</p>
+    <div style="background:#dbeafe; padding:20px; border-radius:10px; margin:20px 0;">
+    <h3>Total Mahasiswa</h3>
+    <h1 id="totalMahasiswa">0</h1>
+</div>
+    <h3>Tambah Mahasiswa</h3>
+    <input id="nim" placeholder="NIM">
+    <input id="nama" placeholder="Nama Mahasiswa">
+    <input id="jurusan" placeholder="Jurusan">
+    <input id="password" placeholder="Password Mahasiswa">
+    <button onclick="tambah()">Tambah Data</button>
+
+    <h3>Daftar Mahasiswa</h3>
+    <input id="cari" placeholder="Cari nama atau NIM..." oninput="tampil()">
+
+    <table>
+        <thead>
+            <tr>
+                <th>NIM</th>
+                <th>Nama</th>
+                <th>Jurusan</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody id="daftar"></tbody>
+    </table>
+</div>
+
+<script>
+    const adminLogin = JSON.parse(localStorage.getItem("adminLogin"));
+
+if (!adminLogin || !adminLogin.id) {
+    alert("Silakan login sebagai admin terlebih dahulu!");
+    window.location.href = "login.html";
+}
+  let mahasiswa = [];
+async function tambah() {
+    let nim = document.getElementById("nim").value.trim();
+    let nama = document.getElementById("nama").value.trim();
+    let jurusan = document.getElementById("jurusan").value.trim();
+    let password = document.getElementById("password").value.trim();
+
+    if (!nim || !nama || !jurusan || !password) {
+        alert("Lengkapi semua data!");
+        return;
+    }
+
+    try {
+        const response = await fetch("http://localhost:3000/api/mahasiswa", {
+            method: "POST",
+            headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer " + localStorage.getItem("adminToken")
+},
+            body: JSON.stringify({ nim, nama, jurusan, password })
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+            alert(hasil.pesan || "Gagal menambahkan mahasiswa");
+            return;
+        }
+
+        alert("Mahasiswa berhasil ditambahkan!");
+
+        document.getElementById("nim").value = "";
+        document.getElementById("nama").value = "";
+        document.getElementById("jurusan").value = "";
+        document.getElementById("password").value = "";
+
+        tampil();
+
+    } catch (error) {
+        alert("Tidak dapat terhubung ke server!");
+    }
+}
+async function tampil() {
+    let cari = document.getElementById("cari").value.toLowerCase();
+    let daftar = document.getElementById("daftar");
+
+    try {
+        const response = await fetch("http://localhost:3000/api/mahasiswa");
+        mahasiswa = await response.json();
+
+        daftar.innerHTML = "";
+        document.getElementById("totalMahasiswa").innerText = mahasiswa.length;
+
+        mahasiswa.forEach((m, i) => {
+            if (
+                m.nim.toLowerCase().includes(cari) ||
+                m.nama.toLowerCase().includes(cari)
+            ) {
+                daftar.innerHTML += `
+                    <tr>
+                        <td>${m.nim}</td>
+                        <td>${m.nama}</td>
+                        <td>${m.jurusan}</td>
+                        <td>
+                            <button onclick="edit(${i})">Edit</button>
+                            <button onclick="resetPassword(${i})">Reset Password</button>
+                            <button onclick="hapus(${i})">Hapus</button>
+                        </td>
+                    </tr>`;
+            }
+        });
+    } catch (error) {
+        console.error("Gagal mengambil data:", error);
+        alert("Tidak dapat terhubung ke database!");
+    }}
+async function hapus(i) {
+    const yakin = confirm("Yakin ingin menghapus mahasiswa ini?");
+
+    if (!yakin) return;
+
+    try {
+        const response = await fetch(
+            `http://localhost:3000/api/mahasiswa/${mahasiswa[i].id}`,
+           {
+    method: "DELETE",
+    headers: {
+        "Authorization": "Bearer " + localStorage.getItem("adminToken")
+    }
+}
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+            alert(hasil.pesan || "Gagal menghapus mahasiswa");
+            return;
+        }
+
+        alert("Mahasiswa berhasil dihapus!");
+        tampil();
+
+    } catch (error) {
+        alert("Tidak dapat terhubung ke server!");
+    }
+}
+    tampil();
+    async function edit(i) {
+    let nimBaru = prompt("Masukkan NIM baru:", mahasiswa[i].nim);
+    if (nimBaru === null || nimBaru.trim() === "") return;
+
+    let namaBaru = prompt("Masukkan nama baru:", mahasiswa[i].nama);
+    if (namaBaru === null || namaBaru.trim() === "") return;
+
+    let jurusanBaru = prompt("Masukkan jurusan baru:", mahasiswa[i].jurusan);
+    if (jurusanBaru === null || jurusanBaru.trim() === "") return;
+
+    try {
+        const response = await fetch(
+            `http://localhost:3000/api/mahasiswa/${mahasiswa[i].id}`,
+            {
+                method: "PUT",
+                headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer " + localStorage.getItem("adminToken")
+},
+                body: JSON.stringify({
+                    nim: nimBaru.trim(),
+                    nama: namaBaru.trim(),
+                    jurusan: jurusanBaru.trim()
+                })
+            }
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+            alert(hasil.pesan || "Gagal mengedit mahasiswa");
+            return;
+        }
+
+        alert("Data mahasiswa berhasil diperbarui!");
+        tampil();
+
+    } catch (error) {
+        alert("Tidak dapat terhubung ke server!");
+    }
+}
+    function logout() {
+    localStorage.removeItem("adminLogin");
+    window.location.href = "login.html";
+}
+
+async function resetPassword(i) {
+    let passwordBaru = prompt("Masukkan password baru untuk mahasiswa:");
+
+    if (passwordBaru === null || passwordBaru.trim() === "") {
+        return;
+    }
+
+    passwordBaru = passwordBaru.trim();
+
+    if (passwordBaru.length < 6) {
+        alert("Password minimal 6 karakter!");
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `http://localhost:3000/api/mahasiswa/${mahasiswa[i].id}/password`,
+            {
+                method: "PUT",
+                headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer " + localStorage.getItem("adminToken")
+},
+                body: JSON.stringify({
+                    password: passwordBaru
+                })
+            }
+        );
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+            alert(hasil.pesan || "Gagal mereset password");
+            return;
+        }
+
+        alert("Password mahasiswa berhasil direset!");
+
+    } catch (error) {
+        alert("Tidak dapat terhubung ke server!");
+    }
+}
+</script>
+</body>
+</html>

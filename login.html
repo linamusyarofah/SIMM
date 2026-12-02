@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login SIMM</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #dbeafe, #eff6ff);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-box {
+            background: white;
+            width: 350px;
+            padding: 35px;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 45px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            color: #1d4ed8;
+            margin-bottom: 5px;
+        }
+
+        p {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .footer {
+            margin-top: 25px;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="login-box">
+
+        <div class="logo">🎓</div>
+
+        <h1>SIMM</h1>
+
+        <p>Sistem Informasi Manajemen Mahasiswa</p>
+
+        <select id="role">
+            <option value="admin">Login sebagai Admin</option>
+            <option value="mahasiswa">Login sebagai Mahasiswa</option>
+        </select>
+
+        <input type="text" id="username" placeholder="Username / NIM">
+
+        <input type="password" id="password" placeholder="Password">
+
+        <button onclick="login()">LOGIN</button>
+
+        <div class="footer">
+            © 2026 SIMM - Sistem Informasi Kampus
+        </div>
+
+    </div>
+
+    <script>
+     
+async function login() {
+    let role = document.getElementById("role").value.trim();
+    let username = document.getElementById("username").value.trim();
+    let password = document.getElementById("password").value.trim();
+
+ if (role === "admin") {
+    try {
+        const response = await fetch("http://localhost:3000/api/login-admin", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ username, password })
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+            alert(hasil.pesan || "Username atau password salah!");
+            return;
+        }
+
+        localStorage.setItem(
+            "adminLogin",
+            JSON.stringify(hasil.admin)
+        );
+        localStorage.setItem("adminToken", hasil.token);
+
+        window.location.href = "index.html";
+        return;
+
+    } catch (error) {
+        alert("Tidak dapat terhubung ke server!");
+        return;
+    }
+}
+    if (role === "mahasiswa") {
+        try {
+            const response = await fetch("http://localhost:3000/api/login-mahasiswa", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    nim: username,
+                    password: password
+                })
+            });
+
+            const hasil = await response.json();
+
+            if (!response.ok) {
+                alert(hasil.pesan || "Username atau password salah!");
+                return;
+            }
+
+            localStorage.setItem(
+                "mahasiswaLogin",
+                JSON.stringify(hasil.mahasiswa)
+            );
+
+            window.location.href = "mahasiswa.html";
+            return;
+
+        } catch (error) {
+            alert("Tidak dapat terhubung ke server!");
+            return;
+        }
+    }
+
+    alert("Username atau password salah!");
+}
+    </script>
+
+</body>
+</html>
